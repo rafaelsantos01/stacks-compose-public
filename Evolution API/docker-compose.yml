@@ -1,0 +1,81 @@
+################################################################################
+# EVO-API STACK
+# Descrição: Stack para API Evolution com suporte a PostgreSQL e Redis
+# Versão: 1.0.0
+# Autor: Rafael
+# Data: 31/01/2026
+################################################################################
+version: '3'
+services:
+  evolutionApi:
+    container_name: evolution_api
+    image: evoapicloud/evolution-api:latest
+    restart: always
+    ports:
+      - '8089:8089'
+    volumes:
+      - evolution_instances:/evolution/instances
+    networks:
+      - dev_public
+      - nginxpm_npm_public
+    environment:
+       SERVER_TYPE: http
+       SERVER_PORT: 8089
+       SERVER_URL: http://localhost:8089
+       CORS_ORIGIN: '*'
+       CORS_METHODS: GET,POST,PUT,DELETE
+       CORS_CREDENTIALS: 'true'
+       LOG_LEVEL: ERROR,WARN,INFO
+       LOG_COLOR: 'true'
+       LOG_BAILEYS: 'error'
+       DEL_INSTANCE: 'false'
+       DATABASE_PROVIDER: postgresql
+       DATABASE_CONNECTION_URI: postgresql://postgres:postgres@000.000.00.182:5432/evolution?schema=public
+       DATABASE_CONNECTION_CLIENT_NAME: evolution_exchange
+       DATABASE_SAVE_DATA_INSTANCE: 'true'
+       DATABASE_SAVE_DATA_NEW_MESSAGE: 'true'
+       DATABASE_SAVE_MESSAGE_UPDATE: 'true'
+       DATABASE_SAVE_DATA_CONTACTS: 'true'
+       DATABASE_SAVE_DATA_CHATS: 'true'
+       CONFIG_SESSION_PHONE_CLIENT: Evolution API
+       CONFIG_SESSION_PHONE_NAME: Chrome
+       QRCODE_LIMIT: 30
+       AUTHENTICATION_API_KEY: 3F259E
+       AUTHENTICATION_EXPOSE_IN_FETCH_INSTANCES: 'true'
+       CACHE_REDIS_ENABLED: 'false'
+       CACHE_LOCAL_ENABLED: 'true'
+       WEBHOOK_GLOBAL_ENABLED: 'false'
+       LANGUAGE: pt-BR
+
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: n8n
+    restart: unless-stopped
+    environment:
+       N8N_BASIC_AUTH_ACTIVE: 'true'
+       N8N_BASIC_AUTH_USER: admin
+       N8N_BASIC_AUTH_PASSWORD: admin
+       N8N_ENCRYPTION_KEY: admin
+       GENERIC_TIMEZONE: America/Sao_Paulo
+       N8N_PORT: 5678
+       N8N_RUNNERS_ENABLED: 'true'
+       N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: 'true'
+    ports:
+      - '5678:5678'
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks:
+      - dev_public
+      - nginxpm_npm_public
+    depends_on:
+      - evolutionApi
+
+volumes:
+  evolution_instances:
+  n8n_data:
+
+networks:
+  dev_public:
+    external: true
+  nginxpm_npm_public:
+    external: true

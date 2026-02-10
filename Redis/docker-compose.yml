@@ -1,0 +1,32 @@
+################################################################################
+# REDIS STACK
+# Descrição: Stack para armazenamento em cache com Redis
+# Versão: 1.0.0
+# Autor: Rafael
+# Data: 31/01/2026
+################################################################################
+version: "3"
+
+services:
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: always
+    networks:
+      - dev_public
+      - nginxpm_npm_public
+
+volumes:
+  redis_data:
+    external: true 
+
+networks:
+  dev_public:
+    external: true
+  nginxpm_npm_public:
+    external: true
+

@@ -1,0 +1,50 @@
+################################################################################
+# PGADMIN STACK
+# Descrição: Stack para gerenciamento de bancos de dados PostgreSQL com pgAdmin
+# Versão: 1.0.0
+# Autor: Rafael
+# Data: 31/01/2026
+################################################################################
+version: '3.8'
+
+services:
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin  # Email de acesso ao pgAdmin
+      PGADMIN_DEFAULT_PASSWORD: admin        # Senha de acesso ao pgAdmin
+
+      PGADMIN_CONFIG_ENHANCED_COOKIE_PROTECTION: "False"
+      PGADMIN_CONFIG_SESSION_COOKIE_SECURE: "True"
+      PGADMIN_CONFIG_SESSION_COOKIE_HTTPONLY: "True"
+      PGADMIN_CONFIG_WTF_CSRF_SSL_STRICT: "False"
+      PGADMIN_CONFIG_PROXY_X_FOR_COUNT: "1"
+    ports:
+      - "7878:80"  # Expõe a porta 8080 no host para acessar o pgAdmin
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    networks:
+      - dev_public
+      - nginxpm_npm_public
+      - my_custom_network
+
+    deploy:
+      restart_policy:
+        condition: on-failure
+volumes:
+  postgres_data:
+    driver: local  # Define o driver do volume
+  pgadmin_data:
+    driver: local
+
+
+networks:
+  dev_public:
+    external: true
+  nginxpm_npm_public:
+    external: true
+  my_custom_network:  # Rede personalizada
+    external: false
+

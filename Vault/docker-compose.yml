@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  vault:
+    image: hashicorp/vault:latest
+    container_name: vault
+    restart: unless-stopped
+    ports:
+      - "8200:8200"
+    environment:
+      - VAULT_ADDR=http://0.0.0.0:8200
+      - VAULT_API_ADDR=http://0.0.0.0:8200
+      - VAULT_DEV_ROOT_TOKEN_ID=root
+      - TZ=America/Sao_Paulo
+    volumes:
+      - vault_data:/vault/data
+      - vault_logs:/vault/logs
+      - ./vault-config.hcl:/vault/config/vault.hcl
+    cap_add:
+      - IPC_LOCK
+    command: server
+
+volumes:
+  vault_data:
+  vault_logs:

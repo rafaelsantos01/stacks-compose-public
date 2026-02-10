@@ -1,0 +1,44 @@
+################################################################################
+# NGINX PROXY MANAGER STACK
+# Descrição: Stack para gerenciamento de proxies com Nginx Proxy Manager
+# Versão: 1.0.0
+# Autor: Rafael
+# Data: 31/01/2026
+################################################################################
+version: '3.8'
+
+services:
+  app:
+    image: 'jc21/nginx-proxy-manager:latest'
+    restart: unless-stopped
+    volumes:
+      - npm_data2:/data
+      - npm_letsencrypt2:/etc/letsencrypt
+      - /opt/npm/custom_ssl/ssl_options.conf:/etc/nginx/ssl_options.conf
+    ports:
+      # These ports are in format <host-port>:<container-port>
+      - '80:80' # Public HTTP Port
+      - '443:443' # Public HTTPS Port
+      - '81:81' # Admin Web Port
+    deploy:
+      replicas: 2
+      placement:
+        constraints:
+          - node.role == manager
+      resources:
+        limits:
+          cpus: "0.2"
+          memory: 600M
+    networks:
+      - npm_public
+
+volumes:
+  npm_data2:
+    external: true
+  npm_letsencrypt2:
+    external: true
+
+networks:
+  npm_public:
+
+  proxy_network:

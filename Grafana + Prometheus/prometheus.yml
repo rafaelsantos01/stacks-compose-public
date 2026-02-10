@@ -1,0 +1,19 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: "apilove"
+    metrics_path: /actuator/prometheus
+    authorization:
+      type: Bearer
+      credentials: "Yjc"
+    static_configs:
+      - targets:
+          - apilove:8081
+
+
+## Arquivo de configuração do Prometheus para monitoramento da API Love Notes.
+## Documentação oficial: https://prometheus.io/docs/prometheus/latest/configuration/configuration//
+## arquivo deve ser salvo como prometheus.yml na pasta de configuração do Prometheus.
+## /etc/prometheus/
+## nano prometheus.yml

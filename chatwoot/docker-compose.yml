@@ -1,0 +1,227 @@
+################################################################################
+# CHATWOOT STACK PARA PORTAINER
+# https://aalencar.com.br
+# https://shop.aalencar.com.br
+# @empreendedorserial (youtube)
+# @empreendedorserialbr (instagram)
+# suporte@aalencar.com.br
+# Versão: 1.0.3
+# Descrição: Stack completa do Chatwoot (App + Worker) com integração Traefik
+################################################################################
+
+################################################################################
+# VARIÁVEIS DE AMBIENTE OBRIGATÓRIAS
+# ==============================================================================
+# Estas variáveis DEVEM ser configuradas no Portainer antes do deploy:
+#
+# 1. INSTALLATION_NAME - Nome da instalação do Chatwoot
+# 2. FRONTEND_URL - URL completa do frontend (ex: https://chatwoot.exemplo.com)
+# 3. POSTGRES_PASSWORD - Senha do banco de dados PostgreSQL
+# 4. STORAGE_ACCESS_KEY_ID - Chave de acesso do storage S3/MinIO
+# 5. STORAGE_SECRET_ACCESS_KEY - Chave secreta do storage S3/MinIO
+# 6. STORAGE_ENDPOINT - Endpoint do storage (ex: s3.exemplo.com ou minio.exemplo.com)
+# 7. CHATWOOT_DOMAIN - Domínio para o Traefik (ex: chatwoot.exemplo.com)
+# 8. SECRET_KEY_BASE - Chave secreta Rails (gerar com: rails secret)
+#
+# ==============================================================================
+# VARIÁVEIS DE AMBIENTE OPCIONAIS (com valores padrão)
+# ==============================================================================
+# - CHATWOOT_VERSION - Versão da imagem Docker (padrão: v4.10.0)
+# - POSTGRES_HOST - Host do PostgreSQL (padrão: postgres)
+# - POSTGRES_USERNAME - Usuário do PostgreSQL (padrão: postgres)
+# - POSTGRES_DATABASE - Nome do banco (padrão: chatwoot)
+# - REDIS_URL - URL do Redis (padrão: redis://redis:6379)
+# - ENABLE_ACCOUNT_SIGNUP - Permitir cadastro de contas (padrão: true)
+# - DEFAULT_LOCALE - Idioma padrão (padrão: pt_BR)
+#
+# Variáveis de Redes Sociais e OAuth (opcionais):
+# - GOOGLE_OAUTH_CLIENT_ID - ID do cliente Google OAuth (login com Google)
+# - GOOGLE_OAUTH_CLIENT_SECRET - Secret do cliente Google OAuth
+# - FB_APP_ID - ID da aplicação Facebook (integração Messenger)
+# - FB_APP_SECRET - Secret da aplicação Facebook
+# - FB_VERIFY_TOKEN - Token de verificação do Facebook Messenger
+# - IG_VERIFY_TOKEN - Token de verificação do Instagram Direct
+#
+# ==============================================================================
+# CONFIGURAÇÕES DE REDE
+# ==============================================================================
+# Este stack utiliza duas redes externas que DEVEM existir antes do deploy:
+#
+# 1. traefik_public - Rede pública do Traefik para exposição dos serviços
+#    (usada pelo serviço chatwoot_app para receber tráfego HTTP/HTTPS)
+#
+# 2. digital_network - Rede interna para comunicação entre serviços
+#    (usada para comunicação entre app, worker, postgres, redis, etc.)
+#
+# Para criar as redes no Portainer:
+# Networks > Add network > Create network
+# - Nome: traefik_public (Driver: bridge, Scope: swarm)
+# - Nome: digital_network (Driver: bridge, Scope: swarm)
+#
+# ==============================================================================
+# PREPARAÇÃO DO BANCO DE DADOS
+# ==============================================================================
+# Antes de fazer o primeiro deploy, crie o banco de dados no PostgreSQL:
+#
+# CREATE DATABASE chatwoot;
+# ALTER USER postgres WITH PASSWORD 'SUA_SENHA_AQUI';
+#
+# ==============================================================================
+# COMANDOS IMPORTANTES PARA MIGRAÇÕES E MANUTENÇÃO
+# ==============================================================================
+# Os comandos abaixo podem ser executados no container do app para manutenção:
+#
+# 1. Preparar o banco de dados (cria tabelas, índices, seed inicial):
+#    bundle exec rails db:chatwoot_prepare
+#
+# 2. Executar migrações do banco de dados:
+#    bundle exec rails db:migrate
+#
+# 3. Reset completo do banco (CUIDADO: apaga todos os dados):
+#    bundle exec rails db:reset
+#
+# 4. Apenas criar o banco:
+#    bundle exec rails db:create
+#
+# 5. Popular o banco com dados iniciais (seed):
+#    bundle exec rails db:seed
+#
+# IMPORTANTE: O comando 'bundle exec rails db:chatwoot_prepare' é executado 
+# automaticamente na inicialização do container app, mas pode ser necessário
+# executar migrações manualmente após atualizações:
+#
+# docker exec -it <container_id> bundle exec rails db:migrate
+#
+################################################################################
+
+
+version: "3.8"
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: chatwoot_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: chatwoot
+    ports:
+      - "55432:5432"
+    volumes:
+      - chatwoot_pgdata:/var/lib/postgresql/data
+    networks:
+      - dev_public
+      - nginxpm_npm_public
+  chatwoot_app:
+    image: chatwoot/chatwoot:${CHATWOOT_VERSION:-v4.10.0}
+    #command: sh -c "bundle exec rails db:chatwoot_prepare && bundle exec rails s -p 3020 -b 0.0.0.0"
+    command: bundle exec rails s -p 3020 -b 0.0.0.0
+    entrypoint: docker/entrypoints/rails.sh
+    volumes:
+      - chatwoot_data:/app/storage
+      - /docker-services/chatwoot/chatwoot_hub.rb:/app/lib/chatwoot_hub.rb
+    networks:
+      - dev_public
+      - nginxpm_npm_public
+    environment:
+      INSTALLATION_NAME: ${INSTALLATION_NAME:-chatwoot}
+      NODE_ENV: production
+      RAILS_ENV: production
+      INSTALLATION_ENV: docker
+      SECRET_KEY_BASE: 81BF8A54
+      FRONTEND_URL: https://seudominio.com.br
+      DEFAULT_LOCALE: pt_BR
+      FORCE_SSL: "true"
+      ENABLE_ACCOUNT_SIGNUP: "true"
+      REDIS_URL: redis://redis:6379
+
+      # SMTP
+      MAILER_SENDER_EMAIL: Suporte <noreply@contato.com.br>
+      SMTP_DOMAIN: resend.com
+      SMTP_ADDRESS: smtp.zoho.com
+      SMTP_PORT: 587
+      SMTP_USERNAME: noreply@contato.com.br
+      SMTP_PASSWORD: senha123
+      SMTP_AUTHENTICATION: plain
+      SMTP_ENABLE_STARTTLS_AUTO: "true"
+      SMTP_OPENSSL_VERIFY_MODE: peer
+      SMTP_FROM_EMAIL: noreply@contato.com.br
+      MAILER_INBOUND_EMAIL_DOMAIN: contato.com.br
+
+      # PostgreSQL
+      POSTGRES_HOST: postgres
+      POSTGRES_USERNAME: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DATABASE: chatwoot
+
+      RAILS_LOG_TO_STDOUT: "true"
+      USE_INBOX_AVATAR_FOR_BOT: "true"
+      
+    deploy:
+      mode: replicated
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+
+  chatwoot_worker:
+    image: chatwoot/chatwoot:${CHATWOOT_VERSION:-v4.10.0}
+    command: sh -c "sleep 30 && bundle exec sidekiq -C config/sidekiq.yml"
+    volumes:
+      - chatwoot_data:/app/storage
+      - /docker-services/chatwoot/chatwoot_hub.rb:/app/lib/chatwoot_hub.rb
+    networks:
+      - dev_public
+      - nginxpm_npm_public
+    environment:
+      INSTALLATION_NAME: ${INSTALLATION_NAME:-chatwoot}
+      NODE_ENV: production
+      RAILS_ENV: production
+      INSTALLATION_ENV: docker
+      SECRET_KEY_BASE: 81BF8
+      FRONTEND_URL: https://chat.rafasantos.dev.br
+      DEFAULT_LOCALE: pt_BR
+      FORCE_SSL: "true"
+      ENABLE_ACCOUNT_SIGNUP: "true"
+      REDIS_URL: redis://redis:6379
+      # SMTP
+      MAILER_SENDER_EMAIL: Suporte <noreply@contato.com.br>
+      SMTP_DOMAIN: resend.com
+      SMTP_ADDRESS: smtp.zoho.com
+      SMTP_PORT: 587
+      SMTP_USERNAME: noreply@contato.com.br
+      SMTP_PASSWORD: senha123
+      SMTP_AUTHENTICATION: plain
+      SMTP_ENABLE_STARTTLS_AUTO: "true"
+      SMTP_OPENSSL_VERIFY_MODE: peer
+      SMTP_FROM_EMAIL: noreply@contato.com.br
+      MAILER_INBOUND_EMAIL_DOMAIN: contato.com.br
+
+      # PostgreSQL
+      POSTGRES_HOST: postgres
+      POSTGRES_USERNAME: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DATABASE: chatwoot
+
+      RAILS_LOG_TO_STDOUT: "true"
+      USE_INBOX_AVATAR_FOR_BOT: "true"
+
+    deploy:
+      mode: replicated
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+
+volumes:
+  chatwoot_data:
+    external: true
+  chatwoot_pgdata:
+    external: true
+
+networks:
+  dev_public:
+    external: true
+  nginxpm_npm_public:
+    external: true
+    

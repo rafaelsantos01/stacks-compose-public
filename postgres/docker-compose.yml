@@ -1,0 +1,25 @@
+################################################################################
+# POSTGRES STACK
+# Descrição: Stack para banco de dados PostgreSQL
+# Versão: 1.0.0
+# Autor: Rafael
+# Data: 31/01/2026
+################################################################################
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:latest
+    container_name: postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: mydb
+    ports:
+      - "5432:5432"
+    networks:
+      - dev_public
+
+networks:
+  dev_public:
+    driver: bridge

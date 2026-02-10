@@ -1,0 +1,21 @@
+cluster.name: "docker-cluster"
+network.host: 0.0.0.0
+
+# Disable security for development
+xpack.security.enabled: false
+xpack.security.enrollment.enabled: false
+
+# Discovery settings
+discovery.type: single-node
+
+# Paths
+path.data: /usr/share/elasticsearch/data
+path.logs: /usr/share/elasticsearch/logs
+
+# Memory
+bootstrap.memory_lock: true
+
+# HTTP
+http.port: 9200
+http.cors.enabled: true
+http.cors.allow-origin: "*"

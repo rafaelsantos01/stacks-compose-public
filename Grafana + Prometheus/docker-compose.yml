@@ -1,0 +1,64 @@
+################################################################################
+# GRAFANA + PROMETHEUS STACK
+# Descrição: Stack para monitoramento com Grafana e Prometheus
+# Versão: 1.0.0
+# Autor: Rafael
+# Data: 31/01/2026
+################################################################################
+# PRECISA DO ARQUIVO grafana.ini NA PASTA /opt/grafana/  (ACESSO AS APIS)
+# PRECISA DO ARQUIVO prometheus.yml NA PASTA /opt/prometheus/ (SMTP Configurado)
+
+
+version: "3.9"
+services:
+  prometheus:
+    #image: prom/prometheus:v2.50.1
+    image: prom/prometheus:latest
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+    volumes:
+      - /opt/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    networks:
+      - dev_public
+      - nginxpm_npm_public
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.5"
+
+  grafana:
+    #image: grafana/grafana:10.4.2
+    image: grafana/grafana:latest
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - /opt/grafana/grafana.ini:/etc/grafana/grafana.ini
+      - grafana_data:/var/lib/grafana
+    networks:
+      - dev_public
+      - nginxpm_npm_public
+    ports:
+      - "4500:3000"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.5"
+
+
+volumes:
+  prometheus_data:
+    external: true 
+  grafana_data:
+    external: true 
+
+networks:
+  dev_public:
+    external: true
+  nginxpm_npm_public:
+    external: true

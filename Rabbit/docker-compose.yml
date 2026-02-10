@@ -1,0 +1,46 @@
+################################################################################
+# RABBITMQ STACK
+# Descrição: Stack para mensageria com RabbitMQ
+# Versão: 1.0.0
+# Autor: Rafael
+# Data: 31/01/2026
+################################################################################
+version: '3.8'
+
+services:
+  rabbitmq:
+    image: rabbitmq:management
+    command: rabbitmq-server
+    ports:
+      - "15672:15672" 
+      - "5672:5672"   
+    networks:
+      - dev_public
+      - nginxpm_npm_public
+    hostname: rabbitmq
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: assessment
+      RABBITMQ_DEFAULT_PASS: assessment
+      RABBITMQ_DEFAULT_VHOST: assessment
+      RABBITMQ_DEFAULT_COOKIE: assessment
+    deploy:
+      mode: replicated
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+
+networks:
+  dev_public:
+    external: true
+  nginxpm_npm_public:
+    external: true
+
+volumes:
+  rabbitmq_data:
